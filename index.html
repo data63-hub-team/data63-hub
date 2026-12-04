@@ -42,6 +42,24 @@ a.item:hover{border-color:var(--teal)}
 .dl:hover{background:var(--teal);color:#fff}
 .soon{color:var(--ink2);margin:6px 0}
 footer{text-align:center;color:var(--ink2);padding:20px;font-size:14px}
+
+.recgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.recgrid{grid-template-columns:1fr}}
+.rec{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.rec h4{margin:0 0 6px;font-size:15px;color:var(--teal)}
+.rec p{margin:0 0 8px;color:var(--ink2);font-size:13px}
+.rec audio{width:100%;display:block}
+.meta{color:var(--ink2);font-size:14px;margin:0 0 12px}
+.biglink{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;color:var(--teal);text-decoration:none;font-weight:700;text-align:center}
+.biglink:hover{border-color:var(--teal)}
+textarea.qta{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;resize:vertical;box-sizing:border-box}
+.qbtn{display:inline-block;min-height:44px;line-height:44px;padding:0 18px;border:0;background:var(--teal);color:#fff;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;margin-top:10px}
+.qnote{color:var(--ink2);font-size:14px;margin:10px 0 0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.qa{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.qa .q{font-weight:700;margin:0 0 8px}
+.qa .a{margin:0;color:var(--ink);white-space:pre-wrap}
+.qa .lbl{color:var(--teal);font-size:13px;font-weight:700;display:block;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -72,6 +90,24 @@ var VIDEOS = [
    file:'files/practical.pdf', fileLabel:'تحميل ملف العملي (PDF)', fileSoon:''}
 ];
 var SPEEDS = [0.1,0.25,0.5,0.75,1,1.25,1.5,1.75,2,3,4];
+
+/* ===== تسجيلات المحاضرات ===== */
+/* لما تضيف تسجيل: زوّد عنصر في المصفوفة دي وحط الملفات في audio/ */
+var RECORDINGS = [
+  /* {module:'CMBPGM', subject:'هيستولوجي', year:'2027', lecture:1, week:1, title:'عنوان المحاضرة',
+       doctor:'audio/lecture1-doctor.mp3', summary:'audio/lecture1-summary.mp3'} */
+];];
+
+/* ===== الأسئلة والأجوبة ===== */
+var SUPA_URL='https://jcdhblowdkwojxrfnedl.supabase.co';
+var SUPA_KEY='sb_publishable_Q_ne827DJAYy3iyo3n2wMg_iAf6wPxC';
+/* الأسئلة المتجاوب عليها: لما يوصل رد زوّد عنصر هنا */
+var QUESTIONS = [
+  /* {n:1, q:'نص السؤال', a:'نص الإجابة'} */
+];
+var Q_LOADED_AT=Date.now();
+
+
 
 /* ===== الكود ===== */
 var app = document.getElementById('app');
@@ -111,6 +147,29 @@ function wire(){
     chips.forEach(function(c){c.addEventListener('click',function(){set(parseFloat(c.dataset.s))})});
   });
 }
+function qcard(it){
+  return '<div class="qa"><span class="lbl">سؤال '+it.n+'</span><p class="q">'+esc(it.q)+'</p><span class="lbl">الإجابة</span><p class="a">'+esc(it.a)+'</p></div>';
+}
+function wireQuestions(){
+  var qf=document.getElementById('qform');
+  if(!qf)return;
+  qf.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var msg=document.getElementById('qmsg');
+    var body=document.getElementById('qbody').value.trim();
+    if(document.getElementById('qhp').value){msg.textContent='تم إرسال سؤالك ✅';return}
+    if(Date.now()-Q_LOADED_AT<3000){msg.textContent='استنى لحظة وجرب تاني';return}
+    if(body.length<5){msg.textContent='اكتب السؤال الأول';return}
+    msg.textContent='جاري الإرسال...';
+    fetch(SUPA_URL+'/rest/v1/questions',{method:'POST',
+      headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({body:body})
+    }).then(function(r){
+      if(r.ok){msg.textContent='وصلنا سؤالك ✅ هيتم الرد عليه هنا قريبًا';document.getElementById('qbody').value='';}
+      else{msg.textContent='حصلت مشكلة في الإرسال، جرب تاني';}
+    }).catch(function(){msg.textContent='حصلت مشكلة في الإرسال، جرب تاني';});
+  });
+}
 function render(){
   var r=location.hash||'#/',h;
   if(r==='#/gen'){
@@ -119,10 +178,30 @@ function render(){
     h=back('#/gen','رجوع لـ '+GEN)+'<h2>هيستولوجي</h2><div class="list">'+item(1,'المحاضرة 1','فيديوهين نظري وفيديو عملي، ومعاهم الملفات','#/gen/histology/1')+'</div>';
   }else if(r==='#/gen/histology/1'){
     h=back('#/gen/histology','رجوع لهيستولوجي')+'<h2>المحاضرة 1</h2>'+VIDEOS.map(card).join('');
+  }else if(r==='#/questions'){
+    h=back('#/','رجوع للموديولات')+'<h2>الأسئلة والأجوبة</h2>';
+    h+='<section class="card"><h3>اسأل سؤال</h3><form id="qform"><textarea class="qta" id="qbody" maxlength="2000" placeholder="اكتب سؤالك هنا"></textarea><input class="hp" type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="qbtn" type="submit">إرسال السؤال</button><p class="qnote" id="qmsg">سؤالك بيوصل للفريق، والإجابة هتظهر هنا. مفيش تسجيل ولا اسم مطلوب.</p></form></section>';
+    h+='<div id="qlist">'+(QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">لسه مفيش أسئلة متجاوب عليها.</p>')+'</div>';
+  }else if(r==='#/recordings'){
+    h=back('#/','رجوع للموديولات')+'<h2>تسجيلات المحاضرات</h2>';
+    if(RECORDINGS.length===0){
+      h+='<div class="list">'+item('','تسجيلات المحاضرات','المحتوى فارغ')+'</div>';
+    }else{
+      h+=RECORDINGS.map(function(rec){
+        var rh='<section class="card"><h3>'+esc(rec.title)+'</h3>';
+        rh+='<p class="meta">'+esc(rec.module)+' · '+esc(rec.subject)+' · '+esc(rec.year)+' · محاضرة '+rec.lecture+' · أسبوع '+rec.week+'</p>';
+        rh+='<div class="recgrid">';
+        rh+='<div class="rec"><h4>تسجيل المحاضرة بتاع الدكتور</h4><p>التسجيل الأصلي زي ما هو</p>'+(rec.doctor?'<audio controls preload="metadata" src="'+rec.doctor+'"></audio>':'<p>هيتضاف قريبًا</p>')+'</div>';
+        rh+='<div class="rec"><h4>تلخيص المحاضرة</h4><p>ده تلخيص المحاضرة، اسمعه وانت في الطريق</p>'+(rec.summary?'<audio controls preload="metadata" src="'+rec.summary+'"></audio>':'<p>هيتضاف قريبًا</p>')+'</div>';
+        return rh+'</div></section>';
+      }).join('');
+    }
   }else{
     h='<h2>الموديولات</h2><div class="list">'+MODULES.map(function(m,i){return item(i+1,m.name,m.d,m.to)}).join('')+'</div>';
+    h+='<a class="biglink" href="#/recordings">تسجيلات المحاضرات</a>';
+    h+='<a class="biglink" href="#/questions">الأسئلة والأجوبة</a>';
   }
-  app.innerHTML=h;window.scrollTo(0,0);wire();
+  app.innerHTML=h;window.scrollTo(0,0);wire();wireQuestions();
 }
 window.addEventListener('hashchange',render);render();
 </script>
