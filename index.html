@@ -60,6 +60,12 @@ textarea.qta{width:100%;min-height:110px;border:1px solid var(--line);border-rad
 .qa .q{font-weight:700;margin:0 0 8px}
 .qa .a{margin:0;color:var(--ink);white-space:pre-wrap}
 .qa .lbl{color:var(--teal);font-size:13px;font-weight:700;display:block;margin-bottom:4px}
+.recbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.recbtns{grid-template-columns:1fr}}
+.recb{min-height:52px;border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:12px;font:inherit;font-weight:700;cursor:pointer;padding:8px 12px}
+.recb.alt{background:var(--teal);color:#fff}
+.recb.on{box-shadow:0 0 0 3px rgba(15,95,97,.25)}
+.recplay{margin-top:12px}.recplay audio{width:100%;display:block}
 </style>
 </head>
 <body>
@@ -147,6 +153,12 @@ function wire(){
     chips.forEach(function(c){c.addEventListener('click',function(){set(parseFloat(c.dataset.s))})});
   });
 }
+function openRec(btn,src){
+  var card=btn.closest('.card'),box=card.querySelector('.recplay');
+  card.querySelectorAll('.recb').forEach(function(b){b.classList.toggle('on',b===btn)});
+  if(!src){box.innerHTML='<p class="soon">هيتضاف قريبًا</p>';return}
+  box.innerHTML='<audio controls autoplay preload="auto" src="'+src+'"></audio>';
+}
 function qcard(it){
   return '<div class="qa"><span class="lbl">سؤال '+it.n+'</span><p class="q">'+esc(it.q)+'</p><span class="lbl">الإجابة</span><p class="a">'+esc(it.a)+'</p></div>';
 }
@@ -179,9 +191,9 @@ function render(){
   }else if(r==='#/gen/histology/1'){
     h=back('#/gen/histology','رجوع لهيستولوجي')+'<h2>المحاضرة 1</h2>'+VIDEOS.map(card).join('');
   }else if(r==='#/questions'){
-    h=back('#/','رجوع للموديولات')+'<h2>الأسئلة والأجوبة</h2>';
-    h+='<section class="card"><h3>اسأل سؤال</h3><form id="qform"><textarea class="qta" id="qbody" maxlength="2000" placeholder="اكتب سؤالك هنا"></textarea><input class="hp" type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="qbtn" type="submit">إرسال السؤال</button><p class="qnote" id="qmsg">سؤالك بيوصل للفريق، والإجابة هتظهر هنا. مفيش تسجيل ولا اسم مطلوب.</p></form></section>';
-    h+='<div id="qlist">'+(QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">لسه مفيش أسئلة متجاوب عليها.</p>')+'</div>';
+    h=back('#/','رجوع للموديولات')+'<h2>منتدى دفعة 63</h2>';
+    h+='<section class="card"><h3>اكتب سؤالك أو أي موضوع</h3><form id="qform"><textarea class="qta" id="qbody" maxlength="2000" placeholder="اكتب سؤالك أو رسالتك هنا"></textarea><input class="hp" type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="qbtn" type="submit">إرسال</button><p class="qnote" id="qmsg">سؤالك بيوصل للفريق، والإجابة هتظهر هنا. مفيش تسجيل ولا اسم مطلوب.</p></form></section>';
+    h+='<div id="qlist">'+(QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">لسه مفيش ردود منشورة.</p>')+'</div>';
   }else if(r==='#/recordings'){
     h=back('#/','رجوع للموديولات')+'<h2>تسجيلات المحاضرات</h2>';
     if(RECORDINGS.length===0){
@@ -190,16 +202,17 @@ function render(){
       h+=RECORDINGS.map(function(rec){
         var rh='<section class="card"><h3>'+esc(rec.title)+'</h3>';
         rh+='<p class="meta">'+esc(rec.module)+' · '+esc(rec.subject)+' · '+esc(rec.year)+' · محاضرة '+rec.lecture+' · أسبوع '+rec.week+'</p>';
-        rh+='<div class="recgrid">';
-        rh+='<div class="rec"><h4>تسجيل المحاضرة بتاع الدكتور</h4><p>التسجيل الأصلي زي ما هو</p>'+(rec.doctor?'<audio controls preload="metadata" src="'+rec.doctor+'"></audio>':'<p>هيتضاف قريبًا</p>')+'</div>';
-        rh+='<div class="rec"><h4>تلخيص المحاضرة</h4><p>ده تلخيص المحاضرة، اسمعه وانت في الطريق</p>'+(rec.summary?'<audio controls preload="metadata" src="'+rec.summary+'"></audio>':'<p>هيتضاف قريبًا</p>')+'</div>';
+        rh+='<div class="recbtns">';
+        rh+='<button type="button" class="recb" onclick="openRec(this,\''+(rec.doctor||'')+'\')">المحاضرة المسجلة</button>';
+        rh+='<button type="button" class="recb alt" onclick="openRec(this,\''+(rec.summary||'')+'\')">تلخيص المحاضرة وأهم النقاط</button>';
+        rh+='</div><p class="meta" style="margin:8px 0 0">ده تلخيص المحاضرة، اسمعه وانت في الطريق</p><div class="recplay"></div>';
         return rh+'</div></section>';
       }).join('');
     }
   }else{
     h='<h2>الموديولات</h2><div class="list">'+MODULES.map(function(m,i){return item(i+1,m.name,m.d,m.to)}).join('')+'</div>';
     h+='<a class="biglink" href="#/recordings">تسجيلات المحاضرات</a>';
-    h+='<a class="biglink" href="#/questions">الأسئلة والأجوبة</a>';
+    h+='<a class="biglink" href="#/questions">منتدى دفعة 63</a>';
   }
   app.innerHTML=h;window.scrollTo(0,0);wire();wireQuestions();
 }
