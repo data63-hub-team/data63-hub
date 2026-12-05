@@ -149,6 +149,24 @@ textarea.qta{width:100%;min-height:110px;border:1px solid var(--line);border-rad
 
 #d63refresh{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:9;width:44px;height:44px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:20px;line-height:1;cursor:pointer;color:var(--teal);display:flex;align-items:center;justify-content:center}
 #d63refresh:active{transform:scale(.94)}
+
+.qfilt{flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg,#f6f8fb);padding:8px 0}
+.qfb{min-height:40px;padding:0 14px;font-size:14px}
+.qfb small{opacity:.75;font-weight:600;margin-inline-start:4px}
+.qa{position:relative;box-shadow:0 1px 3px rgba(15,40,60,.06);border-inline-start:5px solid #c9a227;padding:14px 14px 14px}
+.qa.done{border-inline-start-color:var(--teal)}
+.qa .qhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.qa .qhead .lbl{margin:0}
+.qa .kind{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#eef1f5;color:#52606d}
+.qa .st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#fff4d6;color:#8a6a00}
+.qa.done .st{background:#e0f2ee;color:#0f6b5f}
+.qa .qaw{margin-top:12px;background:#f3faf8;border:1px solid #cfe8e2;border-radius:12px;padding:12px}
+.qa .qaw .lbl{margin-top:0!important}
+.qa .abadge{display:inline-block;background:#0f6b5f;color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;margin:0 0 8px}
+.qa .tmreply{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.qa .tmreply .tmta{width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;min-height:84px}
+.qa .tmreply .qbtn{width:100%;margin-top:8px}
+#qlist.f-open .qa.done,#qlist.f-done .qa:not(.done){display:none}
 </style>
 </head>
 <body>
@@ -538,7 +556,15 @@ function qcard(it){
   var mine=ownGet(it.n);
   var ownAttr=mine?' data-own="1"':'';
   var own=mine?'<div class="qown"><button type="button" data-edit="'+it.n+'">تعديل</button><button type="button" data-del="'+it.n+'">حذف</button></div>':'';
-  return '<div class="qa" data-qid="'+it.n+'"'+ownAttr+'><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال '+it.n))+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+(it.a?btn+'<div class="qaw" hidden><span class="lbl" style="margin-top:12px">الإجابة</span>'+(it.ab?'<span style="display:inline-block;background:#e6f4f1;color:#0f6b5f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin:0 0 6px">\uD83E\uDDD1\u200D\u2695\uFE0F '+esc(it.ab)+(it.ag?' \u00b7 \u062c\u0631\u0648\u0628 '+esc(it.ag):'')+' \u00b7 \u062a\u064a\u0645 Data 63</span>':'')+'<p class="a">'+renderFmt(it.a)+'</p></div>':'<p class="soon" style="margin:0">في انتظار الرد</p>'+(TM.on?'<textarea class="tmta" rows="3" placeholder="اكتب الرد" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;margin-top:8px"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.n+'" style="margin-top:6px">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p>':''))+'</div>';
+  var done=!!it.a;
+  var head='<div class="qhead"><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال رقم '+it.n))+'</span><span><span class="kind">'+(it.code?'رسالة':'سؤال')+'</span> <span class="st">'+(done?'اتجاوب':'من غير رد')+'</span></span></div>';
+  var tail;
+  if(done){
+    tail=btn+'<div class="qaw" hidden><span class="lbl">الإجابة</span>'+(it.ab?'<span class="abadge">\uD83E\uDDD1\u200D\u2695\uFE0F '+esc(it.ab)+(it.ag?' \u00b7 \u062c\u0631\u0648\u0628 '+esc(it.ag):'')+' \u00b7 \u062a\u064a\u0645 Data 63</span>':'')+'<p class="a">'+renderFmt(it.a)+'</p></div>';
+  }else{
+    tail='<p class="soon" style="margin:8px 0 0">في انتظار الرد</p>'+(TM.on?'<div class="tmreply"><span class="lbl">ردك كعضو تيم</span><textarea class="tmta" rows="3" placeholder="اكتب الرد"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.n+'">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p></div>':'');
+  }
+  return '<div class="qa'+(done?' done':'')+'" data-qid="'+it.n+'"'+ownAttr+'>'+head+'<p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+tail+'</div>';
 }
 
 var TM_KEY='d63_team_code';
@@ -600,7 +626,7 @@ document.addEventListener('click',function(e){
   if(fb2){
     var mode=fb2.getAttribute('data-filt'),list=document.getElementById('qlist');
     document.querySelectorAll('.qfilt .qfb').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-filt')===mode)});
-    if(list)list.classList.toggle('mineonly',mode==='mine');
+    if(list){list.classList.toggle('mineonly',mode==='mine');list.classList.toggle('f-open',mode==='open');list.classList.toggle('f-done',mode==='done');}
     qNoneCheck();
     return;
   }
@@ -869,7 +895,7 @@ function render(){
     h=back('#/','رجوع')+'<h2>منتدى دفعة 63</h2><div id="tmbar"></div>';
     setTimeout(teamForumInit,0);
     h+='<section class="card"><h3>اكتب سؤالك أو أي موضوع</h3><form id="qform"><div class="qfmt" role="toolbar" aria-label="تنسيق النص"><button type="button" data-fmt="b" title="عريض" aria-label="عريض"><b>B</b></button><button type="button" data-fmt="u" title="تسطير" aria-label="تسطير"><u>U</u></button><button type="button" class="sw" data-fmt="c1" style="--sw:#0f6b5f" title="لون أخضر" aria-label="لون أخضر"></button><button type="button" class="sw" data-fmt="c2" style="--sw:#b3261e" title="لون أحمر" aria-label="لون أحمر"></button><button type="button" class="sw" data-fmt="c3" style="--sw:#1a56b3" title="لون أزرق" aria-label="لون أزرق"></button><button type="button" class="sw" data-fmt="c4" style="--sw:#6b4ea8" title="لون بنفسجي" aria-label="لون بنفسجي"></button></div><div class="qattbar"><button type="button" id="qatt-btn" class="qatt">📎 إرفاق ملف</button><button type="button" id="qvoice-btn" class="qatt">🎤 تسجيل فويس</button><input type="file" id="qatt-in" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,video/mp4,video/webm,video/quicktime,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip"></div><div id="qatt-list"></div><div class="qta" id="qbody" contenteditable="true" role="textbox" aria-multiline="true" data-ph="اكتب سؤالك أو رسالتك هنا"></div><input class="hp" type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="qbtn" type="submit">إرسال</button><p class="qnote" id="qmsg">سؤالك وإجابته بيظهروا للجميع هنا في المنتدى. مفيش تسجيل ولا اسم مطلوب، فمتكتبش بياناتك الشخصية.</p></form></section>';
-    h+='<div class="qfilt"><button type="button" class="qfb on" data-filt="all">كل الأسئلة</button><button type="button" class="qfb" data-filt="mine">أسئلتي</button></div>'+'<div id="qnone" hidden>مفيش أسئلة ليك لسه. اسأل من الفورم تحت وهتلاقي سؤالك هنا.<br><button type="button" class="qback" data-filt="all">اعرض كل الأسئلة</button></div>';
+    h+='<div class="qfilt"><button type="button" class="qfb on" data-filt="all">الكل <small>'+QUESTIONS.length+'</small></button><button type="button" class="qfb" data-filt="open">من غير رد <small>'+QUESTIONS.filter(function(x){return !x.a}).length+'</small></button><button type="button" class="qfb" data-filt="done">اتجاوب <small>'+QUESTIONS.filter(function(x){return !!x.a}).length+'</small></button><button type="button" class="qfb" data-filt="mine">أسئلتي</button></div>'+'<div id="qnone" hidden>مفيش أسئلة ليك لسه. اسأل من الفورم تحت وهتلاقي سؤالك هنا.<br><button type="button" class="qback" data-filt="all">اعرض كل الأسئلة</button></div>';
     h+='<div id="qlist">'+(QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">كن أول من يكتب هنا.</p>')+'</div>';
   }else if(r==='#/recordings'){
     h=back('#/','رجوع')+'<h2>المحاضرات</h2>';
