@@ -6132,7 +6132,7 @@ document.addEventListener("click",function(e){
  if(rc){var code2=rc.getAttribute("data-code"),nc=(document.getElementById("d63f_newcode")||{}).value||"";
   if(!nc.trim())return;
   if(rc.getAttribute("data-armed")!=="1"){rc.setAttribute("data-armed","1");rc.textContent="متأكد؟ اضغط تاني";return}
-  rc.disabled=true;rpc("admin_member_recode",{p_secret:SEC,p_old:code2,p_new:nc}).then(function(o){MOPEN=o.code;MFULL={};done(o.code,"الكود اتغير لـ "+o.code+" ✅")}).catch(function(er){rc.disabled=false;rc.removeAttribute("data-armed");rc.textContent="غيّر";fail(er)});return}
+  rc.disabled=true;rpc("admin_member_recode",{p_secret:SEC,p_old:code2,p_new:nc}).then(function(o){MOPEN=o.code;MQ=o.code;MFULL={};done(o.code,"الكود اتغير لـ "+o.code+" ✅")}).catch(function(er){rc.disabled=false;rc.removeAttribute("data-armed");rc.textContent="غيّر";fail(er)});return}
  var bn=t.closest(".d63fban");
  if(bn){var code3=bn.getAttribute("data-code"),on=bn.getAttribute("data-b")==="1";
   if(on&&bn.getAttribute("data-armed")!=="1"){bn.setAttribute("data-armed","1");bn.textContent="متأكد؟ اضغط تاني للحظر";return}
