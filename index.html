@@ -1092,6 +1092,42 @@ window.addEventListener('hashchange',render);render();
 #d63ntoast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:10070;background:#0f6b5f;color:#fff;font:700 14px var(--hf,system-ui);padding:10px 18px;border-radius:99px;box-shadow:0 10px 28px rgba(0,0,0,.28);transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
 #d63ntoast.on{opacity:1;transform:translate(-50%,0)}
 </style>
+<script id="d63ban">(function(){try{
+var U="https://jcdhblowdkwojxrfnedl.supabase.co",K="sb_publishable_Q_ne827DJAYy3iyo3n2wMg_iAf6wPxC",LSK="d63_dev",CK="d63_prof_cache";
+function dev(){try{return localStorage.getItem(LSK)||""}catch(e){return ""}}
+function cur(){try{return JSON.parse(localStorage.getItem(CK)||"null")}catch(e){return null}}
+function show(p){var o=document.getElementById("d63banov");
+ if(p&&p.banned&&!/admin63/.test(location.hash)){if(!o){o=document.createElement("div");o.id="d63banov";o.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl;font-family:inherit";document.body.appendChild(o)}
+  o.innerHTML='<div style="max-width:360px;text-align:center"><div style="font-size:48px">\u26D4</div><h2 style="margin:8px 0">\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u062d\u0633\u0627\u0628\u0643</h2><p style="color:#52606d;line-height:1.8">\u062a\u0645 \u0645\u0646\u0639 \u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0645\u0648\u0642\u0639 \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0625\u062f\u0627\u0631\u0629.</p>'+(p.ban_reason?'<p style="background:#fdecec;color:#8a1f17;border-radius:10px;padding:8px">'+String(p.ban_reason).replace(/[<>&]/g,"")+'</p>':'')+'</div>'}
+ else if(o)o.remove()}
+function check(){var d=dev();if(!d)return;fetch(U+"/rest/v1/rpc/profile_get",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify({p_dev:d})}).then(function(r){return r.ok?r.json():null}).then(function(o){if(!o)return;var c=cur();if(!c||c.title!==o.title||c.banned!==o.banned||c.ban_reason!==o.ban_reason){var n=Object.assign({},c||{},{title:o.title,banned:o.banned,ban_reason:o.ban_reason});try{localStorage.setItem(CK,JSON.stringify(n))}catch(e){}}show(o)}).catch(function(){})}
+show(cur());
+function start(){check();setInterval(check,180000)}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){show(cur());setTimeout(start,1500)});else setTimeout(start,1500);
+window.addEventListener("hashchange",function(){show(cur())});
+}catch(e){}})();</script>
+<script id="d63ov">(function(){try{
+var U="https://jcdhblowdkwojxrfnedl.supabase.co",K="sb_publishable_Q_ne827DJAYy3iyo3n2wMg_iAf6wPxC",ov={},tm=0;
+try{ov=JSON.parse(localStorage.getItem("d63_ov")||"{}")||{}}catch(e){}
+function skip(){return /admin63/.test(location.hash)}
+function apply(){try{
+ if(skip()){var b0=document.getElementById("d63ovb");if(b0)b0.remove();return}
+ var bt=ov.banner,b=document.getElementById("d63ovb");
+ if(bt){if(!b){b=document.createElement("div");b.id="d63ovb";b.style.cssText="position:relative;z-index:50;background:#fff4d6;color:#6b4e00;border-bottom:1px solid #f0d98a;padding:10px 14px;font:600 14px/1.6 inherit;text-align:center;direction:rtl";document.body.insertBefore(b,document.body.firstChild)}
+  var link=ov.banner_link||"";var html=bt;if(b.getAttribute("data-k")!==bt+"|"+link){b.setAttribute("data-k",bt+"|"+link);b.textContent=bt;if(/^https?:\/\/|^#/.test(link)){var a=document.createElement("a");a.href=link;a.textContent=" \u2190 \u0627\u0641\u062a\u062d";a.style.cssText="color:#8a4b00;font-weight:800;margin-inline-start:8px";b.appendChild(a)}}}
+ else if(b)b.remove();
+ var tk=Object.keys(ov).filter(function(k){return k.indexOf("t:")===0}),uk=Object.keys(ov).filter(function(k){return k.indexOf("u:")===0});
+ if(tk.length){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode&&n.parentNode.nodeName;return (p==="SCRIPT"||p==="STYLE"||p==="TEXTAREA"||p==="NOSCRIPT")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}}),n,list=[];while((n=w.nextNode()))list.push(n);
+  list.forEach(function(n){var v=n.nodeValue,c=v;tk.forEach(function(k){var o=k.slice(2),nv=ov[k];if(o&&nv&&nv.indexOf(o)<0&&c.indexOf(o)>=0)c=c.split(o).join(nv)});if(c!==v)n.nodeValue=c})}
+ if(uk.length){document.querySelectorAll("a[href]").forEach(function(a){var h=a.getAttribute("href");uk.forEach(function(k){var o=k.slice(2),nv=ov[k];if(o&&nv&&nv.indexOf(o)<0&&h.indexOf(o)>=0){a.setAttribute("href",h.split(o).join(nv))}})})}
+}catch(e){}}
+function sched(){clearTimeout(tm);tm=setTimeout(apply,350)}
+function load(){fetch(U+"/rest/v1/rpc/site_get",{method:"POST",headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:"{}"}).then(function(r){return r.ok?r.json():null}).then(function(o){if(o&&typeof o==="object"){ov=o;try{localStorage.setItem("d63_ov",JSON.stringify(o))}catch(e){};apply()}}).catch(function(){})}
+window.d63ovReload=load;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){apply();load()});else{apply();load()}
+try{new MutationObserver(function(){if(Object.keys(ov).length)sched()}).observe(document.body||document.documentElement,{childList:true,subtree:true})}catch(e){}
+window.addEventListener("hashchange",sched);
+}catch(e){}})();</script>
 <script id="d63notif">
 (function(){
 "use strict";
