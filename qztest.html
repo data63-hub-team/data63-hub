@@ -2148,7 +2148,7 @@ const h8=P.home;P.home=()=>{h8();const a=document.querySelector("#ayd"),c=a&&a.c
 const D63BN_UNTIL=Date.parse("2026-12-05T12:00:00+02:00");
 /* ---------- quizzes bar (replaces the old top updates banner) ---------- */
 const QZ_LABEL="كويزات تقارير الداتا MOD"; /* الاسم بيتغير من هنا بس */
-const QZ_INDEX="/quizzes/index.json";
+const QZ_INDEX="quizzes/index.json";
 const D63QZ=`<a id="d63qzbar" href="#quizzes" style="display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:15px 16px;border-radius:20px;background:linear-gradient(135deg,#4338ca,#7c3aed);color:#fff!important;text-decoration:none;box-shadow:0 12px 26px rgba(67,56,202,.32);font-family:var(--hf);direction:rtl"><span style="flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:22px">📝</span><span style="flex:1;min-width:0"><b style="display:block;font-size:17px;font-weight:800;line-height:1.4">${QZ_LABEL}</b><small style="display:block;font-size:13px;font-weight:600;line-height:1.5;opacity:.95">حل وشوف نتيجتك فورًا</small></span><em style="font-style:normal;font-size:22px;opacity:.9">‹</em></a>`;
 const h9=P.home;P.home=()=>{h9();const g=document.getElementById("hubb-grid");if(!g||document.getElementById("d63qzbar"))return;g.insertAdjacentHTML("beforebegin",D63QZ)};
 (function(){
@@ -2168,7 +2168,7 @@ const h9=P.home;P.home=()=>{h9();const g=document.getElementById("hubb-grid");if
  }
  async function run(id,f){
   wrap(PH("📝","","")+'<div class="qzc">بيحمّل...</div>');
-  let d;try{d=await ld("/quizzes/"+f)}catch(e){wrap('<div class="qzc"><b class="t">تعذر تحميل الكويز</b></div>');return}
+  let d;try{d=await ld("quizzes/"+f)}catch(e){wrap('<div class="qzc"><b class="t">تعذر تحميل الكويز</b></div>');return}
   const Q=d.questions||[];
   wrap(PH("📝",esc(d.title||"كويز"),Q.length+" سؤال")+Q.map((x,i)=>'<div class="qzq" data-i="'+i+'"><p class="qt">'+(i+1)+") "+esc(x.q)+'</p>'+(x.c||[]).map((c,j)=>'<label class="qzo"><input type="radio" name="q'+i+'" value="'+j+'"><span>'+esc(c)+'</span></label>').join("")+'<div class="qzx" hidden></div></div>').join("")+'<button class="qzb" id="qzgo">صحّح</button><button class="qzb" id="qzback" style="background:#64748b">رجوع للكويزات</button>');
   document.getElementById("qzback").onclick=list;
