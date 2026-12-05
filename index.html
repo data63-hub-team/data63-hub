@@ -538,7 +538,7 @@ function qcard(it){
   var mine=ownGet(it.n);
   var ownAttr=mine?' data-own="1"':'';
   var own=mine?'<div class="qown"><button type="button" data-edit="'+it.n+'">تعديل</button><button type="button" data-del="'+it.n+'">حذف</button></div>':'';
-  return '<div class="qa" data-qid="'+it.n+'"'+ownAttr+'><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال '+it.n))+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+(it.a?btn+'<div class="qaw" hidden><span class="lbl" style="margin-top:12px">الإجابة</span><p class="a">'+renderFmt(it.a)+'</p></div>':'<p class="soon" style="margin:0">في انتظار الرد</p>')+'</div>';
+  return '<div class="qa" data-qid="'+it.n+'"'+ownAttr+'><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال '+it.n))+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+(it.a?btn+'<div class="qaw" hidden><span class="lbl" style="margin-top:12px">الإجابة</span>'+(it.ab?'<span style="display:inline-block;background:#e6f4f1;color:#0f6b5f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin:0 0 6px">\uD83E\uDDD1\u200D\u2695\uFE0F '+esc(it.ab)+(it.ag?' \u00b7 \u062c\u0631\u0648\u0628 '+esc(it.ag):'')+' \u00b7 \u062a\u064a\u0645 Data 63</span>':'')+'<p class="a">'+renderFmt(it.a)+'</p></div>':'<p class="soon" style="margin:0">في انتظار الرد</p>')+'</div>';
 }
 
 var TM_KEY='d63_team_code';
@@ -548,7 +548,7 @@ function teamInit(){
   var root=document.getElementById('tmroot');if(!root)return;
   var c=tmCode();
   if(!c){teamLoginView(root);return}
-  tmRpc('team_login',{p_code:c}).then(function(){teamListView(root)}).catch(function(e){
+  tmRpc('team_login',{p_code:c}).then(function(o){teamNext(root,o)}).catch(function(e){
     if(e.message==='unauthorized'){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root,'الكود ده مش شغال أو اتلغى')}
     else teamLoginView(root,'مش قادر أتصل دلوقتي، جرب تاني')});
 }
@@ -559,10 +559,21 @@ function teamLoginView(root,msg){
   var f=document.getElementById('tmform');
   f.onsubmit=function(e){e.preventDefault();var v=(document.getElementById('tmcode').value||'').trim();if(!v)return;
     var m=document.getElementById('tmmsg');m.textContent='';
-    tmRpc('team_login',{p_code:v}).then(function(){try{localStorage.setItem(TM_KEY,v)}catch(x){}teamListView(root)}).catch(function(){m.textContent='الكود غلط أو اتلغى'})};
+    tmRpc('team_login',{p_code:v}).then(function(o){try{localStorage.setItem(TM_KEY,v)}catch(x){}teamNext(root,o)}).catch(function(){m.textContent='الكود غلط أو اتلغى'})};
+}
+function teamNext(root,o){if(o&&o.set){TM_NAME=o.name||'';TM_GRP=o.grp||'';teamListView(root)}else teamProfileView(root,o)}
+var TM_NAME='',TM_GRP='';
+function teamProfileView(root,o){
+  root.innerHTML='<section class="card"><h3>أول مرة بتدخل</h3><p class="contents">اكتب اسمك واختار جروبك. بيتحفظوا ومش هتكتبهم تاني، وبيظهروا مع ردودك في المنتدى.</p>'
+   +'<form id="tmpf"><input id="tmname" type="text" value="'+esc((o&&(o.name||o.label))||'')+'" placeholder="الاسم" maxlength="40" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;margin:8px 0">'
+   +'<select id="tmgrp" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;background:#fff;margin-bottom:8px"><option value="">اختار الجروب</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>'
+   +'<button class="qbtn" type="submit">حفظ ودخول</button><p class="qnote" id="tmpm" style="color:#b3261e"></p></form></section>';
+  document.getElementById('tmpf').onsubmit=function(e){e.preventDefault();var n=(document.getElementById('tmname').value||'').trim(),g=document.getElementById('tmgrp').value,m=document.getElementById('tmpm');
+    if(!n){m.textContent='اكتب اسمك';return}if(!g){m.textContent='اختار الجروب';return}
+    tmRpc('team_set_profile',{p_code:tmCode(),p_name:n,p_grp:g}).then(function(r){TM_NAME=r.name;TM_GRP=r.grp;teamListView(root)}).catch(function(){m.textContent='مش قادر أحفظ، جرب تاني'})};
 }
 function teamListView(root){
-  root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 10px"><span class="meta" style="margin:0">ردودك بتظهر في المنتدى باسم «فريق Data 63»</span><button type="button" id="tmout" style="border:1px solid #d9deee;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer">خروج</button></div><div id="tmlist"><p class="soon">بيحمّل…</p></div>';
+  root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 10px"><span class="meta" style="margin:0">'+esc(TM_NAME)+' · جروب '+esc(TM_GRP)+' · ردودك بتظهر باسمك</span><button type="button" id="tmout" style="border:1px solid #d9deee;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer">خروج</button></div><div id="tmlist"><p class="soon">بيحمّل…</p></div>';
   document.getElementById('tmout').onclick=function(){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root)};
   tmRpc('team_questions',{p_code:tmCode()}).then(function(list){
     var box=document.getElementById('tmlist');if(!box)return;
@@ -581,7 +592,7 @@ document.addEventListener('click',function(e){
   if(!v){m.textContent='اكتب الرد الأول';return}
   if(!confirm('تنشر الرد ده في المنتدى؟ هيظهر للجميع.'))return;
   b.disabled=true;m.textContent='';
-  tmRpc('team_reply',{p_code:tmCode(),p_id:Number(b.getAttribute('data-id')),p_answer:v}).then(function(){var root=document.getElementById('tmroot');if(root)teamListView(root)}).catch(function(er){b.disabled=false;m.textContent=er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
+  tmRpc('team_reply',{p_code:tmCode(),p_id:Number(b.getAttribute('data-id')),p_answer:v}).then(function(){var root=document.getElementById('tmroot');if(root)teamListView(root)}).catch(function(er){b.disabled=false;if(er.message==='profile_required'){var rt=document.getElementById('tmroot');if(rt)teamProfileView(rt,{name:TM_NAME});return}m.textContent=er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
 });
 function setSubmitLabel(t){var b=document.querySelector('#qform .qbtn');if(b)b.textContent=t;}
 document.addEventListener('click',function(e){
@@ -672,9 +683,9 @@ document.addEventListener('click',function(e){
 function qNoneCheck(){var l=document.getElementById('qlist'),n=document.getElementById('qnone');if(!l||!n)return;var mine=l.classList.contains('mineonly');n.hidden=!(mine&&!l.querySelector('.qa[data-own]'));}
 function loadFeed(){
   var box=document.getElementById('qlist');if(!box)return;
-  fetch(SUPA_URL+'/rest/v1/questions?select=id,body,answer,by_code&order=id.desc&limit=200',{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY}})
+  fetch(SUPA_URL+'/rest/v1/questions?select=id,body,answer,by_code,answer_by,answer_grp&order=id.desc&limit=200',{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY}})
   .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){
-    var items=rows.map(function(x){return {n:x.id,q:x.body,a:x.answer,code:x.by_code}});
+    var items=rows.map(function(x){return {n:x.id,q:x.body,a:x.answer,code:x.by_code,ab:x.answer_by,ag:x.answer_grp}});
     box.innerHTML=items.length?items.map(qcard).join(''):'<p class="soon">كن أول من يكتب هنا.</p>';qclamp(box);qNoneCheck();
   }).catch(function(){box.innerHTML=QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">تعذر تحميل الأسئلة، جرب تحديث الصفحة.</p>';qclamp(box);qNoneCheck();});
 }
