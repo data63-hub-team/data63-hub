@@ -167,6 +167,19 @@ textarea.qta{width:100%;min-height:110px;border:1px solid var(--line);border-rad
 .qa .tmreply .tmta{width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;min-height:84px}
 .qa .tmreply .qbtn{width:100%;margin-top:8px}
 #qlist.f-open .qa.done,#qlist.f-done .qa:not(.done){display:none}
+
+.qx{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.qx .rx{display:flex;gap:6px;flex-wrap:wrap}
+.qx .rx button{border:1px solid var(--line);background:#fff;border-radius:999px;min-height:36px;padding:0 12px;font:inherit;font-size:15px;cursor:pointer}
+.qx .rx button.on{background:#e0f2ee;border-color:var(--teal);font-weight:700}
+.qx .rx button small{margin-inline-start:4px;font-size:12px;color:#52606d}
+.qx .cm{background:#f6f8fb;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.qx .cm b{font-size:12px;color:var(--teal);display:block}
+.qx .cm .cd{float:left;border:0;background:none;color:#b3261e;font:inherit;font-size:12px;cursor:pointer}
+.qx .cf{display:flex;gap:6px;margin-top:8px}
+.qx .cf input{flex:1;min-width:0;border:1.5px solid #d9deee;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px}
+.qx .cf button{border:0;background:var(--teal);color:#fff;border-radius:10px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}
+.qx .hint{font-size:12px;color:#7b8794;margin-top:6px}
 </style>
 </head>
 <body>
@@ -562,9 +575,9 @@ function qcard(it){
   if(done){
     tail=btn+'<div class="qaw" hidden><span class="lbl">الإجابة</span>'+(it.ab?'<span class="abadge">\uD83E\uDDD1\u200D\u2695\uFE0F '+esc(it.ab)+(it.ag?' \u00b7 \u062c\u0631\u0648\u0628 '+esc(it.ag):'')+' \u00b7 \u062a\u064a\u0645 Data 63</span>':'')+'<p class="a">'+renderFmt(it.a)+'</p></div>';
   }else{
-    tail='<p class="soon" style="margin:8px 0 0">في انتظار الرد</p>'+(TM.on?'<div class="tmreply"><span class="lbl">ردك كعضو تيم</span><textarea class="tmta" rows="3" placeholder="اكتب الرد"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.n+'">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p></div>':'');
+    tail='<p class="soon" style="margin:8px 0 0">في انتظار الرد</p>'+(TM.on&&!(TM.perms&&TM.perms.reply===false)?'<div class="tmreply"><span class="lbl">ردك كعضو تيم</span><textarea class="tmta" rows="3" placeholder="اكتب الرد"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.n+'">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p></div>':'');
   }
-  return '<div class="qa'+(done?' done':'')+'" data-qid="'+it.n+'"'+ownAttr+'>'+head+'<p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+tail+'</div>';
+  return '<div class="qa'+(done?' done':'')+'" data-qid="'+it.n+'"'+ownAttr+'>'+head+'<p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+tail+'<div class="qx" data-qx="'+it.n+'">'+qxHTML(it.n)+'</div></div>';
 }
 
 var TM_KEY='d63_team_code';
@@ -594,7 +607,7 @@ function teamLoginView(bar,msg){
     tmRpc('team_login',{p_code:v}).then(function(o){try{localStorage.setItem(TM_KEY,v)}catch(x){}teamNext(bar,o)}).catch(function(){m.textContent='الكود غلط أو اتلغى'})};
 }
 function teamNext(bar,o){
-  if(o&&o.set){TM.on=true;TM.name=o.name||'';TM.grp=o.grp||'';teamBadge(bar);tmRepaint()}
+  if(o&&o.set){TM.perms=o.perms||null;TM.on=true;TM.name=o.name||'';TM.grp=o.grp||'';teamBadge(bar);tmRepaint()}
   else teamProfileView(bar,o);
 }
 function teamBadge(bar){
@@ -618,7 +631,7 @@ document.addEventListener('click',function(e){
   b.disabled=true;m.textContent='';
   tmRpc('team_reply',{p_code:tmCode(),p_id:Number(b.getAttribute('data-id')),p_answer:v}).then(function(){tmRepaint()}).catch(function(er){b.disabled=false;
     if(er.message==='profile_required'){var bar=tmBar();if(bar)teamProfileView(bar,{name:TM.name});return}
-    m.textContent=er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
+    m.textContent=er.message==='no_permission'?'الصلاحية دي مقفولة عليك':er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
 });
 function setSubmitLabel(t){var b=document.querySelector('#qform .qbtn');if(b)b.textContent=t;}
 document.addEventListener('click',function(e){
@@ -708,12 +721,45 @@ document.addEventListener('click',function(e){
 });
 function qCounts(){var l=document.getElementById('qlist');if(!l)return;var all=l.querySelectorAll('.qa').length,dn=l.querySelectorAll('.qa.done').length,m={all:all,open:all-dn,done:dn};document.querySelectorAll('.qfilt .qfb').forEach(function(b){var k=b.getAttribute('data-filt'),sm=b.querySelector('small');if(sm&&m[k]!=null)sm.textContent=m[k]})}
 function qNoneCheck(){qCounts();var l=document.getElementById('qlist'),n=document.getElementById('qnone');if(!l||!n)return;var mine=l.classList.contains('mineonly');n.hidden=!(mine&&!l.querySelector('.qa[data-own]'));}
+
+var EX={comments:[],reacts:[],mine:[]};
+var EMO=['\uD83D\uDC4D','\u2764\uFE0F','\uD83D\uDE02','\uD83E\uDD14'];
+function qxHTML(qid){
+  var pc=profCode(),h='<div class="rx">';
+  EMO.forEach(function(e){
+    var n=0;EX.reacts.forEach(function(r){if(r.qid==qid&&r.emoji===e)n=r.n});
+    var on=EX.mine.some(function(m){return m.qid==qid&&m.emoji===e});
+    h+='<button type="button" class="'+(on?'on':'')+'" data-rx="'+qid+'" data-em="'+e+'">'+e+(n?'<small>'+n+'</small>':'')+'</button>';
+  });
+  h+='</div>';
+  var cs=EX.comments.filter(function(c){return c.qid==qid});
+  cs.forEach(function(c){
+    var can=(pc&&c.code.toUpperCase()===String(pc).toUpperCase())||(TM.on&&TM.perms&&TM.perms.moderate);
+    h+='<div class="cm"><b>'+esc(c.code)+(can?'<button type="button" class="cd" data-cdel="'+c.id+'">حذف</button>':'')+'</b>'+esc(c.body)+'</div>';
+  });
+  if(pc)h+='<div class="cf"><input maxlength="400" placeholder="اكتب تعليق" data-ci="'+qid+'"><button type="button" data-csend="'+qid+'">نشر</button></div><p class="hint" data-cm="'+qid+'"></p>';
+  else h+='<p class="hint">سجّل بياناتك من الصفحة الرئيسية عشان تعلّق وتتفاعل.</p>';
+  return h;
+}
+function loadExtras(){
+  var c=profCode()||'';
+  return tmRpc('forum_extras',{p_code:c||null}).then(function(o){EX=o||EX;document.querySelectorAll('.qx[data-qx]').forEach(function(d){var keep=d.querySelector('input'),v=keep?keep.value:'';d.innerHTML=qxHTML(d.getAttribute('data-qx'));if(v){var i=d.querySelector('input');if(i)i.value=v}})}).catch(function(){});
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest?e.target.closest('[data-rx],[data-cdel],[data-csend]'):null;if(!t)return;
+  var pc=profCode();
+  if(t.hasAttribute('data-rx')){if(!pc)return;t.disabled=true;tmRpc('react_toggle',{p_code:pc,p_qid:Number(t.getAttribute('data-rx')),p_emoji:t.getAttribute('data-em')}).then(loadExtras).catch(function(){t.disabled=false});return}
+  if(t.hasAttribute('data-cdel')){if(!confirm('تحذف التعليق ده؟'))return;var cc=(TM.on&&TM.perms&&TM.perms.moderate&&tmCode())?tmCode():pc;tmRpc('comment_delete',{p_code:cc,p_id:Number(t.getAttribute('data-cdel'))}).then(loadExtras).catch(function(){});return}
+  var q=t.getAttribute('data-csend'),box=t.closest('.qx'),inp=box.querySelector('input'),m=box.querySelector('[data-cm]'),v=(inp.value||'').trim();
+  if(!v||!pc)return;t.disabled=true;
+  tmRpc('comment_add',{p_code:pc,p_qid:Number(q),p_body:v}).then(function(){inp.value='';return loadExtras()}).catch(function(er){t.disabled=false;if(m)m.textContent=er.message==='slow_down'?'استنى شوية وجرب تاني':'مش قادر أنشر التعليق'});
+});
 function loadFeed(){
   var box=document.getElementById('qlist');if(!box)return;
   fetch(SUPA_URL+'/rest/v1/questions?select=id,body,answer,by_code,answer_by,answer_grp&order=id.desc&limit=200',{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY}})
   .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){
     var items=rows.map(function(x){return {n:x.id,q:x.body,a:x.answer,code:x.by_code,ab:x.answer_by,ag:x.answer_grp}});
-    box.innerHTML=items.length?items.map(qcard).join(''):'<p class="soon">كن أول من يكتب هنا.</p>';qclamp(box);qNoneCheck();
+    box.innerHTML=items.length?items.map(qcard).join(''):'<p class="soon">كن أول من يكتب هنا.</p>';qclamp(box);qNoneCheck();loadExtras();
   }).catch(function(){box.innerHTML=QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">تعذر تحميل الأسئلة، جرب تحديث الصفحة.</p>';qclamp(box);qNoneCheck();});
 }
 
