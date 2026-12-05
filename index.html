@@ -540,6 +540,49 @@ function qcard(it){
   var own=mine?'<div class="qown"><button type="button" data-edit="'+it.n+'">تعديل</button><button type="button" data-del="'+it.n+'">حذف</button></div>':'';
   return '<div class="qa" data-qid="'+it.n+'"'+ownAttr+'><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال '+it.n))+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+(it.a?btn+'<div class="qaw" hidden><span class="lbl" style="margin-top:12px">الإجابة</span><p class="a">'+renderFmt(it.a)+'</p></div>':'<p class="soon" style="margin:0">في انتظار الرد</p>')+'</div>';
 }
+
+var TM_KEY='d63_team_code';
+function tmRpc(fn,body){return fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){if(!r.ok){var m='';try{m=JSON.parse(t).message}catch(e){}throw new Error(m||'err')}return t?JSON.parse(t):null})})}
+function tmCode(){try{return localStorage.getItem(TM_KEY)||''}catch(e){return ''}}
+function teamInit(){
+  var root=document.getElementById('tmroot');if(!root)return;
+  var c=tmCode();
+  if(!c){teamLoginView(root);return}
+  tmRpc('team_login',{p_code:c}).then(function(){teamListView(root)}).catch(function(e){
+    if(e.message==='unauthorized'){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root,'الكود ده مش شغال أو اتلغى')}
+    else teamLoginView(root,'مش قادر أتصل دلوقتي، جرب تاني')});
+}
+function teamLoginView(root,msg){
+  root.innerHTML='<section class="card"><h3>دخول الفريق</h3><p class="contents">اكتب الكود الخاص بيك اللي اتبعتلك.</p>'
+   +'<form id="tmform"><input id="tmcode" type="password" autocomplete="off" autocapitalize="characters" placeholder="الكود" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;direction:ltr;text-align:center;margin:8px 0">'
+   +'<button class="qbtn" type="submit">دخول</button><p class="qnote" id="tmmsg" style="color:#b3261e">'+(msg?esc(msg):'')+'</p></form></section>';
+  var f=document.getElementById('tmform');
+  f.onsubmit=function(e){e.preventDefault();var v=(document.getElementById('tmcode').value||'').trim();if(!v)return;
+    var m=document.getElementById('tmmsg');m.textContent='';
+    tmRpc('team_login',{p_code:v}).then(function(){try{localStorage.setItem(TM_KEY,v)}catch(x){}teamListView(root)}).catch(function(){m.textContent='الكود غلط أو اتلغى'})};
+}
+function teamListView(root){
+  root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 10px"><span class="meta" style="margin:0">ردودك بتظهر في المنتدى باسم «فريق Data 63»</span><button type="button" id="tmout" style="border:1px solid #d9deee;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer">خروج</button></div><div id="tmlist"><p class="soon">بيحمّل…</p></div>';
+  document.getElementById('tmout').onclick=function(){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root)};
+  tmRpc('team_questions',{p_code:tmCode()}).then(function(list){
+    var box=document.getElementById('tmlist');if(!box)return;
+    if(!list||!list.length){box.innerHTML='<p class="soon">مفيش أسئلة لسه.</p>';return}
+    box.innerHTML=list.map(function(it){
+      var sp=splitAtt(it.body||'');
+      var ans=it.answer&&String(it.answer).trim();
+      return '<div class="qa" data-tq="'+it.id+'"><span class="lbl">سؤال '+it.id+(ans?' · اتجاوب':' · مستني رد')+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)
+       +(ans?'<span class="lbl" style="margin-top:10px">الإجابة</span><p class="a">'+renderFmt(it.answer)+'</p>'
+         :'<textarea class="tmta" rows="3" placeholder="اكتب الرد" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;margin-top:8px"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.id+'" style="margin-top:6px">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p>')+'</div>'}).join('');
+  }).catch(function(e){var box=document.getElementById('tmlist');if(box)box.innerHTML='<p class="soon">مش قادر أحمّل الأسئلة، جرب تاني.</p>';if(e.message==='unauthorized'){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root,'الكود اتلغى')}});
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.tmsend'):null;if(!b)return;
+  var card=b.closest('.qa'),ta=card.querySelector('.tmta'),m=card.querySelector('.tmm'),v=(ta.value||'').trim();
+  if(!v){m.textContent='اكتب الرد الأول';return}
+  if(!confirm('تنشر الرد ده في المنتدى؟ هيظهر للجميع.'))return;
+  b.disabled=true;m.textContent='';
+  tmRpc('team_reply',{p_code:tmCode(),p_id:Number(b.getAttribute('data-id')),p_answer:v}).then(function(){var root=document.getElementById('tmroot');if(root)teamListView(root)}).catch(function(er){b.disabled=false;m.textContent=er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
+});
 function setSubmitLabel(t){var b=document.querySelector('#qform .qbtn');if(b)b.textContent=t;}
 document.addEventListener('click',function(e){
   var fb2=e.target.closest?e.target.closest('.qfb'):null;
@@ -809,6 +852,9 @@ function render(){
     h+=ready(BIOCHEM_VIDEOS).length?ready(BIOCHEM_VIDEOS).map(card).join(''):(BIOCHEM_FILE?'<section class="card"><h3>فيديوهات الشرح</h3><p class="soon">لسه بيتجهز وهينزل قريب</p></section>':'<div class="list">'+item('','بيوكيمستري','لسه بيتجهز وهينزل قريب')+'</div>');
     h+='<section class="card"><h3>عملي الجينيتكس (Molecular Biology and Genetics)</h3><p class="contents">شرح العملي صفحة صفحة مع حل أسئلة الملف، 6 فيديوهات. الملف 36 صفحة.</p>'+(BIO_PRAC_FILE?'<a class="dl" href="#/view/'+encodeURIComponent(BIO_PRAC_FILE.path)+'">عرض الملف بملء الشاشة</a> <a class="dl" href="'+BIO_PRAC_FILE.path+'" download>'+esc(BIO_PRAC_FILE.label)+'</a>':'')+'</section>';
     h+=ready(BIO_PRAC_VIDEOS).length?ready(BIO_PRAC_VIDEOS).map(card).join(''):'<div class="list">'+BIO_PRAC_VIDEOS.map(function(v){return item(v.n,v.title,'لسه بيتجهز وهينزل قريب')}).join('')+'</div>';
+  }else if(r==='#/team'){
+    h=back('#/','رجوع')+'<h2>صفحة الفريق</h2><div id="tmroot"></div>';
+    setTimeout(teamInit,0);
   }else if(r==='#/questions'){
     h=back('#/','رجوع')+'<h2>منتدى دفعة 63</h2>';
     h+='<section class="card"><h3>اكتب سؤالك أو أي موضوع</h3><form id="qform"><div class="qfmt" role="toolbar" aria-label="تنسيق النص"><button type="button" data-fmt="b" title="عريض" aria-label="عريض"><b>B</b></button><button type="button" data-fmt="u" title="تسطير" aria-label="تسطير"><u>U</u></button><button type="button" class="sw" data-fmt="c1" style="--sw:#0f6b5f" title="لون أخضر" aria-label="لون أخضر"></button><button type="button" class="sw" data-fmt="c2" style="--sw:#b3261e" title="لون أحمر" aria-label="لون أحمر"></button><button type="button" class="sw" data-fmt="c3" style="--sw:#1a56b3" title="لون أزرق" aria-label="لون أزرق"></button><button type="button" class="sw" data-fmt="c4" style="--sw:#6b4ea8" title="لون بنفسجي" aria-label="لون بنفسجي"></button></div><div class="qattbar"><button type="button" id="qatt-btn" class="qatt">📎 إرفاق ملف</button><button type="button" id="qvoice-btn" class="qatt">🎤 تسجيل فويس</button><input type="file" id="qatt-in" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,video/mp4,video/webm,video/quicktime,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip"></div><div id="qatt-list"></div><div class="qta" id="qbody" contenteditable="true" role="textbox" aria-multiline="true" data-ph="اكتب سؤالك أو رسالتك هنا"></div><input class="hp" type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="qbtn" type="submit">إرسال</button><p class="qnote" id="qmsg">سؤالك وإجابته بيظهروا للجميع هنا في المنتدى. مفيش تسجيل ولا اسم مطلوب، فمتكتبش بياناتك الشخصية.</p></form></section>';
