@@ -538,61 +538,61 @@ function qcard(it){
   var mine=ownGet(it.n);
   var ownAttr=mine?' data-own="1"':'';
   var own=mine?'<div class="qown"><button type="button" data-edit="'+it.n+'">تعديل</button><button type="button" data-del="'+it.n+'">حذف</button></div>':'';
-  return '<div class="qa" data-qid="'+it.n+'"'+ownAttr+'><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال '+it.n))+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+(it.a?btn+'<div class="qaw" hidden><span class="lbl" style="margin-top:12px">الإجابة</span>'+(it.ab?'<span style="display:inline-block;background:#e6f4f1;color:#0f6b5f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin:0 0 6px">\uD83E\uDDD1\u200D\u2695\uFE0F '+esc(it.ab)+(it.ag?' \u00b7 \u062c\u0631\u0648\u0628 '+esc(it.ag):'')+' \u00b7 \u062a\u064a\u0645 Data 63</span>':'')+'<p class="a">'+renderFmt(it.a)+'</p></div>':'<p class="soon" style="margin:0">في انتظار الرد</p>')+'</div>';
+  return '<div class="qa" data-qid="'+it.n+'"'+ownAttr+'><span class="lbl">'+(it.code?('رسالة من '+esc(it.code)):('سؤال '+it.n))+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)+more+own+(it.a?btn+'<div class="qaw" hidden><span class="lbl" style="margin-top:12px">الإجابة</span>'+(it.ab?'<span style="display:inline-block;background:#e6f4f1;color:#0f6b5f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin:0 0 6px">\uD83E\uDDD1\u200D\u2695\uFE0F '+esc(it.ab)+(it.ag?' \u00b7 \u062c\u0631\u0648\u0628 '+esc(it.ag):'')+' \u00b7 \u062a\u064a\u0645 Data 63</span>':'')+'<p class="a">'+renderFmt(it.a)+'</p></div>':'<p class="soon" style="margin:0">في انتظار الرد</p>'+(TM.on?'<textarea class="tmta" rows="3" placeholder="اكتب الرد" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;margin-top:8px"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.n+'" style="margin-top:6px">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p>':''))+'</div>';
 }
 
 var TM_KEY='d63_team_code';
+var TM={on:false,name:'',grp:''};
 function tmRpc(fn,body){return fetch(SUPA_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){if(!r.ok){var m='';try{m=JSON.parse(t).message}catch(e){}throw new Error(m||'err')}return t?JSON.parse(t):null})})}
 function tmCode(){try{return localStorage.getItem(TM_KEY)||''}catch(e){return ''}}
-function teamInit(){
-  var root=document.getElementById('tmroot');if(!root)return;
+function tmBar(){return document.getElementById('tmbar')}
+function tmRepaint(){if(typeof loadFeed==='function')loadFeed()}
+function teamForumInit(){
+  var bar=tmBar();if(!bar)return;
   var c=tmCode();
-  if(!c){teamLoginView(root);return}
-  tmRpc('team_login',{p_code:c}).then(function(o){teamNext(root,o)}).catch(function(e){
-    if(e.message==='unauthorized'){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root,'الكود ده مش شغال أو اتلغى')}
-    else teamLoginView(root,'مش قادر أتصل دلوقتي، جرب تاني')});
+  if(!c){TM.on=false;teamIdle(bar);return}
+  tmRpc('team_login',{p_code:c}).then(function(o){teamNext(bar,o)}).catch(function(e){
+    TM.on=false;
+    if(e.message==='unauthorized'){try{localStorage.removeItem(TM_KEY)}catch(x){}}
+    teamIdle(bar,e.message==='unauthorized'?'الكود ده مش شغال أو اتلغى':'')});
 }
-function teamLoginView(root,msg){
-  root.innerHTML='<section class="card"><h3>دخول الفريق</h3><p class="contents">اكتب الكود الخاص بيك اللي اتبعتلك.</p>'
-   +'<form id="tmform"><input id="tmcode" type="password" autocomplete="off" autocapitalize="characters" placeholder="الكود" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;direction:ltr;text-align:center;margin:8px 0">'
-   +'<button class="qbtn" type="submit">دخول</button><p class="qnote" id="tmmsg" style="color:#b3261e">'+(msg?esc(msg):'')+'</p></form></section>';
-  var f=document.getElementById('tmform');
-  f.onsubmit=function(e){e.preventDefault();var v=(document.getElementById('tmcode').value||'').trim();if(!v)return;
+function teamIdle(bar,msg){
+  bar.innerHTML='<button type="button" id="tmenter" style="border:0;background:none;color:#7b8794;font:inherit;font-size:12px;cursor:pointer;padding:6px 0">دخول التيم</button>'+(msg?'<span style="color:#b3261e;font-size:12px;margin-right:8px">'+esc(msg)+'</span>':'');
+  document.getElementById('tmenter').onclick=function(){teamLoginView(bar)};
+}
+function teamLoginView(bar,msg){
+  bar.innerHTML='<section class="card"><h3>دخول التيم</h3><form id="tmform"><input id="tmcode" type="password" autocomplete="off" placeholder="الكود" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;direction:ltr;text-align:center;margin:8px 0"><button class="qbtn" type="submit">دخول</button> <button type="button" id="tmcancel" style="border:0;background:none;color:#7b8794;font:inherit;cursor:pointer">إلغاء</button><p class="qnote" id="tmmsg" style="color:#b3261e">'+(msg?esc(msg):'')+'</p></form></section>';
+  document.getElementById('tmcancel').onclick=function(){teamIdle(bar)};
+  document.getElementById('tmform').onsubmit=function(e){e.preventDefault();var v=(document.getElementById('tmcode').value||'').trim();if(!v)return;
     var m=document.getElementById('tmmsg');m.textContent='';
-    tmRpc('team_login',{p_code:v}).then(function(o){try{localStorage.setItem(TM_KEY,v)}catch(x){}teamNext(root,o)}).catch(function(){m.textContent='الكود غلط أو اتلغى'})};
+    tmRpc('team_login',{p_code:v}).then(function(o){try{localStorage.setItem(TM_KEY,v)}catch(x){}teamNext(bar,o)}).catch(function(){m.textContent='الكود غلط أو اتلغى'})};
 }
-function teamNext(root,o){if(o&&o.set){TM_NAME=o.name||'';TM_GRP=o.grp||'';teamListView(root)}else teamProfileView(root,o)}
-var TM_NAME='',TM_GRP='';
-function teamProfileView(root,o){
-  root.innerHTML='<section class="card"><h3>أول مرة بتدخل</h3><p class="contents">اكتب اسمك واختار جروبك. بيتحفظوا ومش هتكتبهم تاني، وبيظهروا مع ردودك في المنتدى.</p>'
+function teamNext(bar,o){
+  if(o&&o.set){TM.on=true;TM.name=o.name||'';TM.grp=o.grp||'';teamBadge(bar);tmRepaint()}
+  else teamProfileView(bar,o);
+}
+function teamBadge(bar){
+  bar.innerHTML='<div style="display:flex;align-items:center;gap:8px;background:#e6f4f1;color:#0f6b5f;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px;font-weight:700"><span>\uD83E\uDDD1\u200D\u2695\uFE0F عضو تيم Data 63 · '+esc(TM.name)+' · جروب '+esc(TM.grp)+'</span><button type="button" id="tmout" style="margin-right:auto;border:1px solid #b9ddd6;background:#fff;color:#0f6b5f;border-radius:10px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer">خروج</button></div>';
+  document.getElementById('tmout').onclick=function(){try{localStorage.removeItem(TM_KEY)}catch(x){}TM.on=false;teamIdle(bar);tmRepaint()};
+}
+function teamProfileView(bar,o){
+  bar.innerHTML='<section class="card"><h3>أول مرة بتدخل</h3><p class="contents">اكتب اسمك واختار جروبك. بيتحفظوا ومش هتكتبهم تاني، وبيظهروا مع ردودك.</p>'
    +'<form id="tmpf"><input id="tmname" type="text" value="'+esc((o&&(o.name||o.label))||'')+'" placeholder="الاسم" maxlength="40" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;margin:8px 0">'
    +'<select id="tmgrp" style="width:100%;box-sizing:border-box;padding:12px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;background:#fff;margin-bottom:8px"><option value="">اختار الجروب</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>'
    +'<button class="qbtn" type="submit">حفظ ودخول</button><p class="qnote" id="tmpm" style="color:#b3261e"></p></form></section>';
   document.getElementById('tmpf').onsubmit=function(e){e.preventDefault();var n=(document.getElementById('tmname').value||'').trim(),g=document.getElementById('tmgrp').value,m=document.getElementById('tmpm');
     if(!n){m.textContent='اكتب اسمك';return}if(!g){m.textContent='اختار الجروب';return}
-    tmRpc('team_set_profile',{p_code:tmCode(),p_name:n,p_grp:g}).then(function(r){TM_NAME=r.name;TM_GRP=r.grp;teamListView(root)}).catch(function(){m.textContent='مش قادر أحفظ، جرب تاني'})};
-}
-function teamListView(root){
-  root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 10px"><span class="meta" style="margin:0">'+esc(TM_NAME)+' · جروب '+esc(TM_GRP)+' · ردودك بتظهر باسمك</span><button type="button" id="tmout" style="border:1px solid #d9deee;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer">خروج</button></div><div id="tmlist"><p class="soon">بيحمّل…</p></div>';
-  document.getElementById('tmout').onclick=function(){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root)};
-  tmRpc('team_questions',{p_code:tmCode()}).then(function(list){
-    var box=document.getElementById('tmlist');if(!box)return;
-    if(!list||!list.length){box.innerHTML='<p class="soon">مفيش أسئلة لسه.</p>';return}
-    box.innerHTML=list.map(function(it){
-      var sp=splitAtt(it.body||'');
-      var ans=it.answer&&String(it.answer).trim();
-      return '<div class="qa" data-tq="'+it.id+'"><span class="lbl">سؤال '+it.id+(ans?' · اتجاوب':' · مستني رد')+'</span><p class="q">'+renderFmt(sp.text)+'</p>'+renderAtts(sp.atts)
-       +(ans?'<span class="lbl" style="margin-top:10px">الإجابة</span><p class="a">'+renderFmt(it.answer)+'</p>'
-         :'<textarea class="tmta" rows="3" placeholder="اكتب الرد" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #d9deee;border-radius:12px;font:inherit;margin-top:8px"></textarea><button type="button" class="qbtn tmsend" data-id="'+it.id+'" style="margin-top:6px">نشر الرد</button><p class="qnote tmm" style="color:#b3261e"></p>')+'</div>'}).join('');
-  }).catch(function(e){var box=document.getElementById('tmlist');if(box)box.innerHTML='<p class="soon">مش قادر أحمّل الأسئلة، جرب تاني.</p>';if(e.message==='unauthorized'){try{localStorage.removeItem(TM_KEY)}catch(x){}teamLoginView(root,'الكود اتلغى')}});
+    tmRpc('team_set_profile',{p_code:tmCode(),p_name:n,p_grp:g}).then(function(r){TM.on=true;TM.name=r.name;TM.grp=r.grp;teamBadge(bar);tmRepaint()}).catch(function(){m.textContent='مش قادر أحفظ، جرب تاني'})};
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('.tmsend'):null;if(!b)return;
   var card=b.closest('.qa'),ta=card.querySelector('.tmta'),m=card.querySelector('.tmm'),v=(ta.value||'').trim();
   if(!v){m.textContent='اكتب الرد الأول';return}
-  if(!confirm('تنشر الرد ده في المنتدى؟ هيظهر للجميع.'))return;
+  if(!confirm('تنشر الرد ده في المنتدى؟ هيظهر للجميع باسمك.'))return;
   b.disabled=true;m.textContent='';
-  tmRpc('team_reply',{p_code:tmCode(),p_id:Number(b.getAttribute('data-id')),p_answer:v}).then(function(){var root=document.getElementById('tmroot');if(root)teamListView(root)}).catch(function(er){b.disabled=false;if(er.message==='profile_required'){var rt=document.getElementById('tmroot');if(rt)teamProfileView(rt,{name:TM_NAME});return}m.textContent=er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
+  tmRpc('team_reply',{p_code:tmCode(),p_id:Number(b.getAttribute('data-id')),p_answer:v}).then(function(){tmRepaint()}).catch(function(er){b.disabled=false;
+    if(er.message==='profile_required'){var bar=tmBar();if(bar)teamProfileView(bar,{name:TM.name});return}
+    m.textContent=er.message==='unknown_or_answered'?'السؤال ده اتجاوب عليه قبل كده':(er.message==='unauthorized'?'الكود اتلغى':'مش قادر أنشر، جرب تاني')});
 });
 function setSubmitLabel(t){var b=document.querySelector('#qform .qbtn');if(b)b.textContent=t;}
 document.addEventListener('click',function(e){
@@ -864,10 +864,10 @@ function render(){
     h+='<section class="card"><h3>عملي الجينيتكس (Molecular Biology and Genetics)</h3><p class="contents">شرح العملي صفحة صفحة مع حل أسئلة الملف، 6 فيديوهات. الملف 36 صفحة.</p>'+(BIO_PRAC_FILE?'<a class="dl" href="#/view/'+encodeURIComponent(BIO_PRAC_FILE.path)+'">عرض الملف بملء الشاشة</a> <a class="dl" href="'+BIO_PRAC_FILE.path+'" download>'+esc(BIO_PRAC_FILE.label)+'</a>':'')+'</section>';
     h+=ready(BIO_PRAC_VIDEOS).length?ready(BIO_PRAC_VIDEOS).map(card).join(''):'<div class="list">'+BIO_PRAC_VIDEOS.map(function(v){return item(v.n,v.title,'لسه بيتجهز وهينزل قريب')}).join('')+'</div>';
   }else if(r==='#/team'){
-    h=back('#/','رجوع')+'<h2>صفحة الفريق</h2><div id="tmroot"></div>';
-    setTimeout(teamInit,0);
+    h='';setTimeout(function(){location.hash='#/questions'},0);
   }else if(r==='#/questions'){
-    h=back('#/','رجوع')+'<h2>منتدى دفعة 63</h2>';
+    h=back('#/','رجوع')+'<h2>منتدى دفعة 63</h2><div id="tmbar"></div>';
+    setTimeout(teamForumInit,0);
     h+='<section class="card"><h3>اكتب سؤالك أو أي موضوع</h3><form id="qform"><div class="qfmt" role="toolbar" aria-label="تنسيق النص"><button type="button" data-fmt="b" title="عريض" aria-label="عريض"><b>B</b></button><button type="button" data-fmt="u" title="تسطير" aria-label="تسطير"><u>U</u></button><button type="button" class="sw" data-fmt="c1" style="--sw:#0f6b5f" title="لون أخضر" aria-label="لون أخضر"></button><button type="button" class="sw" data-fmt="c2" style="--sw:#b3261e" title="لون أحمر" aria-label="لون أحمر"></button><button type="button" class="sw" data-fmt="c3" style="--sw:#1a56b3" title="لون أزرق" aria-label="لون أزرق"></button><button type="button" class="sw" data-fmt="c4" style="--sw:#6b4ea8" title="لون بنفسجي" aria-label="لون بنفسجي"></button></div><div class="qattbar"><button type="button" id="qatt-btn" class="qatt">📎 إرفاق ملف</button><button type="button" id="qvoice-btn" class="qatt">🎤 تسجيل فويس</button><input type="file" id="qatt-in" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,audio/ogg,audio/mpeg,audio/mp4,audio/wav,audio/webm,video/mp4,video/webm,video/quicktime,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip"></div><div id="qatt-list"></div><div class="qta" id="qbody" contenteditable="true" role="textbox" aria-multiline="true" data-ph="اكتب سؤالك أو رسالتك هنا"></div><input class="hp" type="text" id="qhp" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="qbtn" type="submit">إرسال</button><p class="qnote" id="qmsg">سؤالك وإجابته بيظهروا للجميع هنا في المنتدى. مفيش تسجيل ولا اسم مطلوب، فمتكتبش بياناتك الشخصية.</p></form></section>';
     h+='<div class="qfilt"><button type="button" class="qfb on" data-filt="all">كل الأسئلة</button><button type="button" class="qfb" data-filt="mine">أسئلتي</button></div>'+'<div id="qnone" hidden>مفيش أسئلة ليك لسه. اسأل من الفورم تحت وهتلاقي سؤالك هنا.<br><button type="button" class="qback" data-filt="all">اعرض كل الأسئلة</button></div>';
     h+='<div id="qlist">'+(QUESTIONS.length?QUESTIONS.map(qcard).join(''):'<p class="soon">كن أول من يكتب هنا.</p>')+'</div>';
