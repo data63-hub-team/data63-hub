@@ -706,7 +706,8 @@ document.addEventListener('click',function(e){
   var w=b.nextElementSibling;if(!w)return;var h=w.hidden;w.hidden=!h;
   b.textContent=h?'اخفي الإجابة':'أظهر الإجابة';b.setAttribute('aria-expanded',h?'true':'false');
 });
-function qNoneCheck(){var l=document.getElementById('qlist'),n=document.getElementById('qnone');if(!l||!n)return;var mine=l.classList.contains('mineonly');n.hidden=!(mine&&!l.querySelector('.qa[data-own]'));}
+function qCounts(){var l=document.getElementById('qlist');if(!l)return;var all=l.querySelectorAll('.qa').length,dn=l.querySelectorAll('.qa.done').length,m={all:all,open:all-dn,done:dn};document.querySelectorAll('.qfilt .qfb').forEach(function(b){var k=b.getAttribute('data-filt'),sm=b.querySelector('small');if(sm&&m[k]!=null)sm.textContent=m[k]})}
+function qNoneCheck(){qCounts();var l=document.getElementById('qlist'),n=document.getElementById('qnone');if(!l||!n)return;var mine=l.classList.contains('mineonly');n.hidden=!(mine&&!l.querySelector('.qa[data-own]'));}
 function loadFeed(){
   var box=document.getElementById('qlist');if(!box)return;
   fetch(SUPA_URL+'/rest/v1/questions?select=id,body,answer,by_code,answer_by,answer_grp&order=id.desc&limit=200',{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY}})
